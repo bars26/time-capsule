@@ -1,13 +1,16 @@
 // app/api/ipfs/upload/route.ts
 // Pins a capsule blob to Pinata IPFS. PINATA_JWT stays on the server.
 //
-// Only accepts V3 timelock capsule blobs (see lib/payload.ts): exact field
-// set, known drand chain, unlock round 4 min to ~101 years ahead, armored age
-// ciphertext under 8 KB. Requests must come from this site and are rate
-// limited per IP, so the route can't be used as free general-purpose pinning.
+// Body: { payload, key }. `payload` must be a V4 sealed capsule blob (see
+// lib/payload.ts): exact field set, known drand chain, unlock round 4 min to
+// ~101 years ahead, armored age ciphertext under 8 KB. `key` is the inner AES
+// key; it is stored only in the Pinata file's private keyvalues (not on IPFS)
+// and dies with the file when the capsule is hidden and unpinned.
+// Requests must come from this site and are rate limited per IP, so the route
+// can't be used as free general-purpose pinning.
 
 import { NextResponse } from "next/server";
-import { validateTimelockPayload } from "../../../../lib/payload";
+import { isAesKeyB64, validateTimelockPayload } from "../../../../lib/payload";
 import { allow, clientIp } from "../../../../lib/rateLimit";
 
 export const runtime = "nodejs";
@@ -56,11 +59,17 @@ export async function POST(request: Request) {
   if (raw.length > MAX_BODY_BYTES) return fail(413, "Payload too large");
 
   let payload: unknown;
+  let key: unknown;
   try {
-    payload = JSON.parse(raw);
+    const body = JSON.parse(raw) as Record<string, unknown>;
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw 0;
+    if (Object.keys(body).sort().join(",") !== "key,payload") throw 0;
+    payload = body.payload;
+    key = body.key;
   } catch {
-    return fail(400, "Invalid JSON body");
+    return fail(400, "Body must be {\"payload\": ..., \"key\": ...}");
   }
+  if (!isAesKeyB64(key)) return fail(400, "Invalid key");
 
   const invalid = validateTimelockPayload(payload, Math.floor(Date.now() / 1000));
   if (invalid) return fail(400, `Invalid capsule: ${invalid}`);
@@ -72,6 +81,8 @@ export async function POST(request: Request) {
     const formData = new FormData();
     formData.append("file", blob, `capsule-${Date.now()}.json`);
     formData.append("network", "public");
+    // Private metadata: visible to our API key only, never served by IPFS.
+    formData.append("keyvalues", JSON.stringify({ tck: key, tcv: "4" }));
 
     const response = await fetch("https://uploads.pinata.cloud/v3/files", {
       method: "POST",

@@ -35,7 +35,7 @@ import {
   TIME_CAPSULE_ABI,
   BUILDER_CODE_SUFFIX,
 } from "../lib/contract";
-import { timelockEncryptMessage } from "../lib/encryption";
+import { sealMessage } from "../lib/encryption";
 import { saveSenderCopy } from "../lib/senderCopy";
 import { uploadToIPFS } from "../lib/ipfs";
 import SwapBox from "./components/SwapBox";
@@ -325,13 +325,13 @@ function Home() {
         new Date(unlockDateTime).getTime() / 1000,
       );
 
-      // Timelock-encrypt to the drand round at the same unlock timestamp the
-      // contract stores, so the message can't be decrypted before it.
+      // Seal: AES with a server-held key, then timelock to the drand round at
+      // the same unlock timestamp the contract stores.
       setStep("encrypting");
-      const encrypted = await timelockEncryptMessage(message, unlockTimestamp);
+      const sealed = await sealMessage(message, unlockTimestamp);
 
       setStep("uploading");
-      const cid = await uploadToIPFS(encrypted);
+      const cid = await uploadToIPFS(sealed);
       // Sender can't decrypt early either; keep their text on this device.
       saveSenderCopy(cid, message);
 

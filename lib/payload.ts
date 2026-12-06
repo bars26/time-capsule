@@ -2,9 +2,14 @@
 // Shape + sanity checks for capsule blobs. Pure functions with no crypto
 // imports, so both the browser and the upload API route can use them.
 //
-// V3 blobs are drand timelock ciphertexts (tlock / age, armored). The message
-// can only be decrypted once the drand quicknet network publishes `round`,
-// which happens at the capsule's unlock time. No key is stored anywhere.
+// V4 (current): two layers. The message is AES-256-GCM encrypted with a
+// random key that never goes to IPFS (the server keeps it, see
+// /api/capsule-key), and that ciphertext is then drand-timelocked (tlock /
+// age, armored). Reading needs both: the drand round (unlock time) and the
+// server key (released only to the sender/recipient, never for a hidden
+// capsule, deleted when the capsule is hidden).
+//
+// V3 (Dec 2026, read-only): timelock layer only.
 
 // drand "quicknet": 3-second rounds, the network tlock-js mainnetClient() uses.
 export const DRAND_QUICKNET_HASH =
@@ -22,6 +27,15 @@ export const MAX_CIPHERTEXT_CHARS = 8 * 1024;
 export type TimelockPayload = {
   v: 3;
   scheme: "tlock";
+  chain: string; // drand chain hash
+  round: number; // drand round that unlocks the message
+  ciphertext: string; // armored age file
+};
+
+/** V4: tlock( iv(12) || AES-GCM(serverKey, message) ). */
+export type SealedPayload = {
+  v: 4;
+  scheme: "tlock+serverkey";
   chain: string; // drand chain hash
   round: number; // drand round that unlocks the message
   ciphertext: string; // armored age file
@@ -53,6 +67,26 @@ export function isTimelockPayload(p: unknown): p is TimelockPayload {
   return o.v === 3 && o.scheme === "tlock";
 }
 
+export function isSealedPayload(p: unknown): p is SealedPayload {
+  if (!p || typeof p !== "object") return false;
+  const o = p as Record<string, unknown>;
+  return o.v === 4 && o.scheme === "tlock+serverkey";
+}
+
+/** A raw 256-bit AES key, base64 (44 chars with padding). */
+export function isAesKeyB64(k: unknown): k is string {
+  return typeof k === "string" && /^[A-Za-z0-9+/]{43}=$/.test(k);
+}
+
+/**
+ * The exact text a sender/recipient signs to get a capsule's server key.
+ * Built the same way on client and server; the server checks issuedAt is
+ * recent so a leaked signature can't be replayed later.
+ */
+export function buildOpenMessage(id: string, issuedAt: string): string {
+  return `Time Capsule\nOpen capsule #${id}\nIssued at: ${issuedAt}`;
+}
+
 export function isLegacyPayload(p: unknown): p is LegacyPayload {
   if (!p || typeof p !== "object") return false;
   const o = p as Record<string, unknown>;
@@ -65,7 +99,7 @@ export function isLegacyPayload(p: unknown): p is LegacyPayload {
 
 /**
  * Strict check used by the upload route. Returns an error string, or null
- * when the payload is a well-formed V3 timelock blob whose unlock round lies
+ * when the payload is a well-formed V4 sealed blob whose unlock round lies
  * between `minLeadSeconds` and ~101 years from `nowSeconds`.
  */
 export function validateTimelockPayload(
@@ -77,7 +111,8 @@ export function validateTimelockPayload(
   const o = p as Record<string, unknown>;
   const keys = Object.keys(o).sort().join(",");
   if (keys !== "chain,ciphertext,round,scheme,v") return "unexpected fields";
-  if (o.v !== 3 || o.scheme !== "tlock") return "wrong version or scheme";
+  if (o.v !== 4 || o.scheme !== "tlock+serverkey")
+    return "wrong version or scheme";
   if (o.chain !== DRAND_QUICKNET_HASH) return "unknown drand chain";
   if (typeof o.round !== "number" || !Number.isSafeInteger(o.round))
     return "round must be an integer";

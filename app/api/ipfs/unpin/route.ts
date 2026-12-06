@@ -5,9 +5,10 @@
 // hideCapsule (within 1 hour of creation), so this route unpins a capsule's
 // CID only after reading isHidden == true from the contract. Idempotent.
 //
-// Note: unpinning stops *our* pinning. Copies other IPFS nodes or gateways
-// cached earlier can't be recalled; for V3 timelock blobs they stay
-// unreadable until the unlock time anyway.
+// Deleting the Pinata file also deletes its private keyvalues, which hold a
+// V4 capsule's inner key. Copies that gateways cached earlier can't be
+// recalled, but without the key they can never be decrypted. (V3 capsules
+// had no server key; their cached copies open at unlock time.)
 
 import { NextResponse } from "next/server";
 import { createPublicClient, http } from "viem";

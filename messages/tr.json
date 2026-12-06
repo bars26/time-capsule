@@ -66,7 +66,7 @@
       "walletRejected": "Cüzdan onayı reddedildi",
       "unknown": "Bilinmeyen hata"
     },
-    "timelockNote": "Mesaj drand timelock ile şifrelenir: açılış anına kadar kimse çözemez, sen ve bu uygulama dahil. Açıldıktan sonra kapsülün dosyasına ulaşan herkes okuyabilir; şifre, özel anahtar gibi gizli bilgiler yazma."
+    "timelockNote": "Mesaj iki katmanla kilitlenir: drand timelock (açılış anına kadar kimse çözemez, sen ve bu uygulama dahil) ve sunucuda tutulan bir anahtar. Açıldıktan sonra anahtarı yalnızca alıcı ve gönderen cüzdan imzasıyla alabilir. Geri alınan kapsülün anahtarı silinir, bir daha kimse okuyamaz."
   },
   "capsules": {
     "pageTitle": "Kapsüllerim",
@@ -96,7 +96,7 @@
     "badgeOpened": "Daha önce açıldı",
     "openedOn": "{date} tarihinde açıldı",
     "connectToOpen": "Açmak için cüzdanını bağla",
-    "senderHidNote": "Bu kapsülü geri aldın. Dosyası IPFS sabitlemesinden kaldırılır, içerik artık burada gösterilmez.",
+    "senderHidNote": "Bu kapsülü geri aldın. Anahtarı ve dosyası silindi; artık kimse okuyamaz.",
     "senderPeekNote": "Sen yazdın. Kapsül açılana kadar metni yalnızca kapsülü oluşturduğun cihazda görebilirsin.",
     "opening": "Açılıyor...",
     "viewContent": "İçeriği Gör",
@@ -115,10 +115,14 @@
     "hideConfirming": "İşlem zincirde...",
     "senderUnlockedNote": "Sen yazdın. Kapsül açıldı, içeriği görebilirsin.",
     "tooEarly": "Henüz erken: bu kapsül {date} tarihinde açılabilir. Bu kilit bir zaman kilidi; o ana kadar hiç kimse açamaz.",
-    "unpinWorking": "Dosya IPFS'ten kaldırılıyor...",
-    "unpinDone": "Dosya IPFS sabitlemesinden kaldırıldı.",
-    "unpinFailed": "Dosya kaldırılamadı.",
-    "unpinRetry": "Tekrar dene"
+    "unpinWorking": "Dosya ve anahtar siliniyor...",
+    "unpinDone": "Dosya ve anahtar silindi.",
+    "unpinFailed": "Dosya ve anahtar silinemedi.",
+    "unpinRetry": "Tekrar dene",
+    "keyGone": "Bu kapsül geri alındığı için anahtarı silinmiş; artık açılamaz.",
+    "keyForbidden": "Bu kapsülü yalnızca alıcısı ve göndereni açabilir.",
+    "keySignatureFailed": "İmza doğrulanamadı. Tekrar dene.",
+    "signRejected": "İmza isteği reddedildi. Kapsülü açmak için ücretsiz bir imza gerekiyor."
   },
   "duration": {
     "seconds": "{n}s",

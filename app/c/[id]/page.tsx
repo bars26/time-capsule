@@ -8,6 +8,7 @@ import { useEffect, useState, use } from "react";
 import {
   useAccount,
   useReadContract,
+  useSignMessage,
   useWriteContract,
   useWaitForTransactionReceipt,
 } from "wagmi";
@@ -22,6 +23,14 @@ import {
 } from "../../../lib/contract";
 import { fetchFromIPFS } from "../../../lib/ipfs";
 import { openPayload, TooEarlyError } from "../../../lib/encryption";
+import { buildOpenMessage } from "../../../lib/payload";
+
+/** Error from /api/capsule-key, carrying the HTTP status. */
+class KeyError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
 import { markCapsuleOpened, isCapsuleOpened } from "../../../lib/opened";
 import { readSenderCopy, deleteSenderCopy } from "../../../lib/senderCopy";
 
@@ -104,6 +113,8 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
       setPreviouslyOpened(isCapsuleOpened(address, capsuleId));
     }
   }, [address, capsuleId]);
+
+  const { signMessageAsync } = useSignMessage();
 
   const {
     writeContract: hideWrite,
@@ -246,7 +257,30 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
         }
       }
       const payload = await fetchFromIPFS<unknown>(ipfsHash);
-      const text = await openPayload(payload);
+      // V4: after the timelock opens, prove with a (gasless) signature that we
+      // are the sender or recipient, and fetch the inner key from the server.
+      const getServerKey = async () => {
+        if (!address || capsuleId === null) throw new KeyError(401, "");
+        const issuedAt = new Date().toISOString();
+        const id = capsuleId.toString();
+        const signature = await signMessageAsync({
+          message: buildOpenMessage(id, issuedAt),
+        });
+        const res = await fetch("/api/capsule-key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, address, issuedAt, signature }),
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          key?: string;
+          error?: string;
+        };
+        if (!res.ok || !body.key) {
+          throw new KeyError(res.status, body.error ?? `HTTP ${res.status}`);
+        }
+        return body.key;
+      };
+      const text = await openPayload(payload, getServerKey);
       setDecrypted(text);
       // Only mark opened when the viewer is actually the recipient. A sender
       // peeking at their own message shouldn't change recipient-side state.
@@ -261,6 +295,21 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
             date: new Date(err.unlockAt * 1000).toLocaleString(),
           }),
         );
+      } else if (err instanceof KeyError) {
+        setDecryptError(
+          err.status === 410
+            ? t("capsuleDetail.keyGone")
+            : err.status === 403
+              ? t("capsuleDetail.keyForbidden")
+              : err.status === 401
+                ? t("capsuleDetail.keySignatureFailed")
+                : err.message,
+        );
+      } else if (
+        err instanceof Error &&
+        /reject|denied|cancel/i.test(err.message)
+      ) {
+        setDecryptError(t("capsuleDetail.signRejected"));
       } else {
         setDecryptError(err instanceof Error ? err.message : String(err));
       }

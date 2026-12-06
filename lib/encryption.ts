@@ -1,11 +1,15 @@
 // lib/encryption.ts
 //
-// V3 (current): drand timelock encryption (tlock). The message is encrypted
-// to a future drand round; the decryption key does not exist until the drand
-// network publishes that round at the unlock time. Nobody can read a capsule
-// early: not a stranger, not the recipient, not the sender, not this app.
-// Once unlocked, anyone holding the IPFS blob can decrypt it, so the
-// "recipient only" rule after unlock is still enforced by the UI alone.
+// V4 (current): two layers.
+//  1. Inner: AES-256-GCM with a fresh random key. The key goes to our server
+//     (stored with the Pinata file's private metadata), never to IPFS.
+//  2. Outer: drand timelock (tlock) to the round at the unlock time.
+// Before unlock nobody can read it (drand round not published yet). After
+// unlock the server hands the key only to the capsule's sender or recipient
+// (wallet signature), and never for a hidden capsule. Hiding deletes the key,
+// so any cached copy of the blob stays unreadable forever.
+//
+// V3 (Dec 2026, read-only): timelock layer only.
 //
 // V2 (legacy, read-only): AES-256-GCM with the key stored next to the
 // ciphertext. Kept only so capsules created before V3 still open.
@@ -13,10 +17,11 @@
 import {
   DRAND_QUICKNET_HASH,
   isLegacyPayload,
+  isSealedPayload,
   isTimelockPayload,
   roundAtUnix,
   unixAtRound,
-  type TimelockPayload,
+  type SealedPayload,
 } from "./payload";
 
 /** Thrown when a timelocked capsule is opened before its drand round. */
@@ -33,44 +38,115 @@ async function tlock() {
   return { t, client: t.mainnetClient() };
 }
 
-/** Encrypt `plaintext` so it can only be decrypted at/after `unlockUnixSeconds`. */
-export async function timelockEncryptMessage(
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+/**
+ * Seal `plaintext` for `unlockUnixSeconds`. Returns the public blob for IPFS
+ * and the inner AES key (base64) that only the server may keep.
+ */
+export async function sealMessage(
   plaintext: string,
   unlockUnixSeconds: number,
-): Promise<TimelockPayload> {
+): Promise<{ payload: SealedPayload; key: string }> {
+  const aesKey = await crypto.subtle.generateKey(
+    { name: ALGORITHM, length: KEY_LENGTH },
+    true,
+    ["encrypt"],
+  );
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const inner = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALGORITHM, iv },
+      aesKey,
+      new TextEncoder().encode(plaintext),
+    ),
+  );
+  const sealed = new Uint8Array(iv.length + inner.length);
+  sealed.set(iv, 0);
+  sealed.set(inner, iv.length);
+  const key = bytesToBase64(
+    new Uint8Array(await crypto.subtle.exportKey("raw", aesKey)),
+  );
+
   const { t, client } = await tlock();
   const info = await client.chain().info();
   if (info.hash !== DRAND_QUICKNET_HASH) {
     throw new Error("Unexpected drand network");
   }
   const round = roundAtUnix(unlockUnixSeconds);
-  const ciphertext = await t.timelockEncrypt(
-    round,
-    t.Buffer.from(plaintext, "utf8"),
-    client,
-  );
-  return { v: 3, scheme: "tlock", chain: DRAND_QUICKNET_HASH, round, ciphertext };
+  const ciphertext = await t.timelockEncrypt(round, t.Buffer.from(sealed), client);
+  return {
+    payload: {
+      v: 4,
+      scheme: "tlock+serverkey",
+      chain: DRAND_QUICKNET_HASH,
+      round,
+      ciphertext,
+    },
+    key,
+  };
 }
 
-/** Open a capsule blob of either version. Throws TooEarlyError if locked. */
-export async function openPayload(payload: unknown): Promise<string> {
+async function timelockOpen(
+  chain: string,
+  round: number,
+  ciphertext: string,
+): Promise<Uint8Array> {
+  if (chain !== DRAND_QUICKNET_HASH) throw new Error("Unknown drand network");
+  const unlockAt = unixAtRound(round);
+  if (Date.now() / 1000 < unlockAt) throw new TooEarlyError(unlockAt);
+  const { t, client } = await tlock();
+  try {
+    return new Uint8Array(await t.timelockDecrypt(ciphertext, client));
+  } catch (err) {
+    // Clock skew: our clock says unlocked but drand hasn't published yet.
+    if (err instanceof Error && /too early/i.test(err.message)) {
+      throw new TooEarlyError(unlockAt);
+    }
+    throw err;
+  }
+}
+
+/**
+ * Open a capsule blob of any version. Throws TooEarlyError if still locked.
+ * `getServerKey` is called only for V4 blobs, after the timelock opened.
+ */
+export async function openPayload(
+  payload: unknown,
+  getServerKey: () => Promise<string>,
+): Promise<string> {
+  if (isSealedPayload(payload)) {
+    const sealed = await timelockOpen(
+      payload.chain,
+      payload.round,
+      payload.ciphertext,
+    );
+    const keyB64 = await getServerKey();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      base64ToBuffer(keyB64),
+      { name: ALGORITHM, length: KEY_LENGTH },
+      false,
+      ["decrypt"],
+    );
+    const plain = await crypto.subtle.decrypt(
+      { name: ALGORITHM, iv: sealed.slice(0, 12) },
+      key,
+      sealed.slice(12),
+    );
+    return new TextDecoder().decode(plain);
+  }
   if (isTimelockPayload(payload)) {
-    if (payload.chain !== DRAND_QUICKNET_HASH) {
-      throw new Error("Unknown drand network");
-    }
-    const unlockAt = unixAtRound(payload.round);
-    if (Date.now() / 1000 < unlockAt) throw new TooEarlyError(unlockAt);
-    const { t, client } = await tlock();
-    try {
-      const buf = await t.timelockDecrypt(payload.ciphertext, client);
-      return buf.toString("utf8");
-    } catch (err) {
-      // Clock skew: our clock says unlocked but drand hasn't published yet.
-      if (err instanceof Error && /too early/i.test(err.message)) {
-        throw new TooEarlyError(unlockAt);
-      }
-      throw err;
-    }
+    const bytes = await timelockOpen(
+      payload.chain,
+      payload.round,
+      payload.ciphertext,
+    );
+    return new TextDecoder().decode(bytes);
   }
   if (isLegacyPayload(payload)) return decryptMessage(payload);
   throw new Error("Unrecognised capsule format");

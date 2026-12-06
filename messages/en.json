@@ -66,7 +66,7 @@
       "walletRejected": "Wallet approval rejected",
       "unknown": "Unknown error"
     },
-    "timelockNote": "Your message is encrypted with drand timelock: no one can decrypt it before the unlock time, including you and this app. After it opens, anyone who gets the capsule file can read it, so don't put secrets like passwords or private keys in it."
+    "timelockNote": "Your message gets two locks: drand timelock (no one can decrypt it before the unlock time, including you and this app) and a key kept on our server. After it opens, only the recipient and sender can get the key, with a wallet signature. Recalling a capsule deletes its key, so no one can ever read it."
   },
   "capsules": {
     "pageTitle": "My Capsules",
@@ -96,7 +96,7 @@
     "badgeOpened": "Previously opened",
     "openedOn": "Opened on {date}",
     "connectToOpen": "Connect your wallet to open",
-    "senderHidNote": "You recalled this capsule. Its file is removed from IPFS pinning and its content is no longer shown here.",
+    "senderHidNote": "You recalled this capsule. Its key and file were deleted; no one can read it now.",
     "senderPeekNote": "You wrote this. Until it opens, you can see the text only on the device you created it on.",
     "opening": "Opening...",
     "viewContent": "View Contents",
@@ -115,10 +115,14 @@
     "hideConfirming": "Transaction onchain...",
     "senderUnlockedNote": "You wrote this. The capsule is open, you can view it.",
     "tooEarly": "Too early: this capsule opens on {date}. It's a time lock, so no one can open it before then.",
-    "unpinWorking": "Removing the file from IPFS...",
-    "unpinDone": "File removed from IPFS pinning.",
-    "unpinFailed": "Could not remove the file.",
-    "unpinRetry": "Try again"
+    "unpinWorking": "Deleting the file and key...",
+    "unpinDone": "File and key deleted.",
+    "unpinFailed": "Could not delete the file and key.",
+    "unpinRetry": "Try again",
+    "keyGone": "This capsule was recalled and its key deleted; it can't be opened.",
+    "keyForbidden": "Only this capsule's recipient and sender can open it.",
+    "keySignatureFailed": "Signature could not be verified. Try again.",
+    "signRejected": "Signature request declined. Opening a capsule needs a free signature."
   },
   "duration": {
     "seconds": "{n}s",
