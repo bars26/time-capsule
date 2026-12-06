@@ -2,7 +2,7 @@
   "common": {
     "loading": "Yükleniyor...",
     "appName": "Time Capsule",
-    "appDescription": "Geleceğe bir mesaj kilitle. Kendine veya başkasına. Base ağında onchain, şifreli, kalıcı.",
+    "appDescription": "Geleceğe bir mesaj kilitle. Kendine veya başkasına. Açılış zamanına kadar kimse okuyamaz, sen bile.",
     "you": "Sen",
     "back": "Geri",
     "next": "Sonraki",
@@ -16,7 +16,7 @@
   },
   "home": {
     "title": "Time Capsule",
-    "tagline": "Geleceğe bir mesaj kilitle. Kendine veya başkasına. Base ağında onchain, şifreli, kalıcı.",
+    "tagline": "Geleceğe bir mesaj kilitle. Kendine veya başkasına. Açılış zamanına kadar kimse okuyamaz, sen bile.",
     "connectHint": "Başlamak için cüzdanını bağla. Ücret: {fee} ETH (Base ağı).",
     "wrongNetworkTitle": "Yanlış ağ",
     "wrongNetworkDesc": "Bu uygulama Base ağında çalışıyor.",
@@ -65,7 +65,8 @@
       "txReverted": "İşlem zincirde reddedildi. En sık sebep: açılış zamanı yeterince ileride değil. En az 15 dakika sonrasını seç ve tekrar dene.",
       "walletRejected": "Cüzdan onayı reddedildi",
       "unknown": "Bilinmeyen hata"
-    }
+    },
+    "timelockNote": "Mesaj drand timelock ile şifrelenir: açılış anına kadar kimse çözemez, sen ve bu uygulama dahil. Açıldıktan sonra kapsülün dosyasına ulaşan herkes okuyabilir; şifre, özel anahtar gibi gizli bilgiler yazma."
   },
   "capsules": {
     "pageTitle": "Kapsüllerim",
@@ -95,8 +96,8 @@
     "badgeOpened": "Daha önce açıldı",
     "openedOn": "{date} tarihinde açıldı",
     "connectToOpen": "Açmak için cüzdanını bağla",
-    "senderHidNote": "Bu kapsülü geri aldın. Yine de içeriğini görebilirsin.",
-    "senderPeekNote": "Sen yazdın, içeriği istediğin zaman görebilirsin.",
+    "senderHidNote": "Bu kapsülü geri aldın. Dosyası IPFS sabitlemesinden kaldırılır, içerik artık burada gösterilmez.",
+    "senderPeekNote": "Sen yazdın. Kapsül açılana kadar metni yalnızca kapsülü oluşturduğun cihazda görebilirsin.",
     "opening": "Açılıyor...",
     "viewContent": "İçeriği Gör",
     "openAgain": "Tekrar Aç",
@@ -111,7 +112,13 @@
     "hideWindowNote": "Sender olarak ilk 1 saat içinde geri alabilirsin. Geri alma penceresinde kalan: {remaining}",
     "hide": "Geri Al",
     "hideWalletPending": "Cüzdan onayı bekleniyor...",
-    "hideConfirming": "İşlem zincirde..."
+    "hideConfirming": "İşlem zincirde...",
+    "senderUnlockedNote": "Sen yazdın. Kapsül açıldı, içeriği görebilirsin.",
+    "tooEarly": "Henüz erken: bu kapsül {date} tarihinde açılabilir. Bu kilit bir zaman kilidi; o ana kadar hiç kimse açamaz.",
+    "unpinWorking": "Dosya IPFS'ten kaldırılıyor...",
+    "unpinDone": "Dosya IPFS sabitlemesinden kaldırıldı.",
+    "unpinFailed": "Dosya kaldırılamadı.",
+    "unpinRetry": "Tekrar dene"
   },
   "duration": {
     "seconds": "{n}s",

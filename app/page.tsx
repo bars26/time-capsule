@@ -35,7 +35,8 @@ import {
   TIME_CAPSULE_ABI,
   BUILDER_CODE_SUFFIX,
 } from "../lib/contract";
-import { encryptMessage } from "../lib/encryption";
+import { timelockEncryptMessage } from "../lib/encryption";
+import { saveSenderCopy } from "../lib/senderCopy";
 import { uploadToIPFS } from "../lib/ipfs";
 import SwapBox from "./components/SwapBox";
 import AiMessageButton from "./components/AiMessageButton";
@@ -320,15 +321,19 @@ function Home() {
     }
 
     try {
-      setStep("encrypting");
-      const encrypted = await encryptMessage(message);
-
-      setStep("uploading");
-      const cid = await uploadToIPFS(encrypted);
-
       const unlockTimestamp = Math.floor(
         new Date(unlockDateTime).getTime() / 1000,
       );
+
+      // Timelock-encrypt to the drand round at the same unlock timestamp the
+      // contract stores, so the message can't be decrypted before it.
+      setStep("encrypting");
+      const encrypted = await timelockEncryptMessage(message, unlockTimestamp);
+
+      setStep("uploading");
+      const cid = await uploadToIPFS(encrypted);
+      // Sender can't decrypt early either; keep their text on this device.
+      saveSenderCopy(cid, message);
 
       setStep("signing");
       writeContract({
@@ -602,9 +607,12 @@ function Home() {
           className="textarea"
           disabled={isProcessing}
           rows={5}
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: 8 }}
           required
         />
+        <p className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 16 }}>
+          {t("home.timelockNote")}
+        </p>
 
         <AiMessageButton
           disabled={isProcessing}

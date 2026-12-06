@@ -2,7 +2,7 @@
   "common": {
     "loading": "Loading...",
     "appName": "Time Capsule",
-    "appDescription": "Lock a message to the future. To yourself or someone else. Onchain on Base — encrypted and permanent.",
+    "appDescription": "Lock a message to the future. To yourself or someone else. No one can read it before the unlock time, not even you.",
     "you": "You",
     "back": "Back",
     "next": "Next",
@@ -16,7 +16,7 @@
   },
   "home": {
     "title": "Time Capsule",
-    "tagline": "Lock a message to the future. To yourself or someone else. Onchain on Base — encrypted and permanent.",
+    "tagline": "Lock a message to the future. To yourself or someone else. No one can read it before the unlock time, not even you.",
     "connectHint": "Connect your wallet to begin. Fee: {fee} ETH (Base mainnet).",
     "wrongNetworkTitle": "Wrong network",
     "wrongNetworkDesc": "This app runs on the Base network.",
@@ -65,7 +65,8 @@
       "txReverted": "Transaction reverted onchain. Most common cause: unlock time is too close to now. Pick at least 15 minutes in the future and try again.",
       "walletRejected": "Wallet approval rejected",
       "unknown": "Unknown error"
-    }
+    },
+    "timelockNote": "Your message is encrypted with drand timelock: no one can decrypt it before the unlock time, including you and this app. After it opens, anyone who gets the capsule file can read it, so don't put secrets like passwords or private keys in it."
   },
   "capsules": {
     "pageTitle": "My Capsules",
@@ -95,8 +96,8 @@
     "badgeOpened": "Previously opened",
     "openedOn": "Opened on {date}",
     "connectToOpen": "Connect your wallet to open",
-    "senderHidNote": "You recalled this capsule. You can still view its contents.",
-    "senderPeekNote": "You wrote this — you can view the contents anytime.",
+    "senderHidNote": "You recalled this capsule. Its file is removed from IPFS pinning and its content is no longer shown here.",
+    "senderPeekNote": "You wrote this. Until it opens, you can see the text only on the device you created it on.",
     "opening": "Opening...",
     "viewContent": "View Contents",
     "openAgain": "Open Again",
@@ -111,7 +112,13 @@
     "hideWindowNote": "As the sender you can recall within the first hour. Time left to recall: {remaining}",
     "hide": "Recall",
     "hideWalletPending": "Waiting for wallet approval...",
-    "hideConfirming": "Transaction onchain..."
+    "hideConfirming": "Transaction onchain...",
+    "senderUnlockedNote": "You wrote this. The capsule is open, you can view it.",
+    "tooEarly": "Too early: this capsule opens on {date}. It's a time lock, so no one can open it before then.",
+    "unpinWorking": "Removing the file from IPFS...",
+    "unpinDone": "File removed from IPFS pinning.",
+    "unpinFailed": "Could not remove the file.",
+    "unpinRetry": "Try again"
   },
   "duration": {
     "seconds": "{n}s",

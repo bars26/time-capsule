@@ -637,3 +637,14 @@ body::after {
     animation: none;
   }
 }
+
+/* Inline text button (e.g. "Try again" in status lines). */
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

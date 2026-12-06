@@ -13,7 +13,7 @@
     "buttonTitle": "Create a capsule",
     "splashImageUrl": "https://timecapsule-base.vercel.app/sphere-icon.png",
     "splashBackgroundColor": "#000000",
-    "description": "Geleceğe bir mesaj kilitle. Onchain, şifreli, kalıcı.",
+    "description": "Geleceğe bir mesaj kilitle. Açılış zamanına kadar kimse okuyamaz, sen bile.",
     "primaryCategory": "social"
   },
   "frame": {
@@ -25,7 +25,7 @@
     "buttonTitle": "Create a capsule",
     "splashImageUrl": "https://timecapsule-base.vercel.app/sphere-icon.png",
     "splashBackgroundColor": "#000000",
-    "description": "Geleceğe bir mesaj kilitle. Onchain, şifreli, kalıcı.",
+    "description": "Geleceğe bir mesaj kilitle. Açılış zamanına kadar kimse okuyamaz, sen bile.",
     "primaryCategory": "social"
   }
 }

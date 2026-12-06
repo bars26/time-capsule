@@ -21,11 +21,9 @@ import {
   BUILDER_CODE_SUFFIX,
 } from "../../../lib/contract";
 import { fetchFromIPFS } from "../../../lib/ipfs";
-import {
-  decryptMessage,
-  type EncryptedPayload,
-} from "../../../lib/encryption";
+import { openPayload, TooEarlyError } from "../../../lib/encryption";
 import { markCapsuleOpened, isCapsuleOpened } from "../../../lib/opened";
+import { readSenderCopy, deleteSenderCopy } from "../../../lib/senderCopy";
 
 const HOUR = 60 * 60;
 
@@ -120,6 +118,31 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
     if (hideConfirmed) refetch();
   }, [hideConfirmed, refetch]);
 
+  // After the sender hides a capsule, ask the server to unpin its blob from
+  // our Pinata account. The server checks isHidden on-chain first, and the
+  // call is idempotent, so it also runs for capsules hidden earlier.
+  type UnpinState = "idle" | "working" | "done" | "failed";
+  const [unpinState, setUnpinState] = useState<UnpinState>("idle");
+  const hiddenNow = !!data && (data as readonly unknown[])[5] === true;
+  const senderNow =
+    !!data &&
+    !!address &&
+    String((data as readonly unknown[])[0]).toLowerCase() ===
+      address.toLowerCase();
+  useEffect(() => {
+    if (!hiddenNow || !senderNow || capsuleId === null) return;
+    if (unpinState !== "idle") return;
+    setUnpinState("working");
+    deleteSenderCopy(String((data as readonly unknown[])[2]));
+    fetch("/api/ipfs/unpin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: capsuleId.toString() }),
+    })
+      .then((r) => setUnpinState(r.ok ? "done" : "failed"))
+      .catch(() => setUnpinState("failed"));
+  }, [hiddenNow, senderNow, capsuleId, data, unpinState]);
+
   // Stale decrypted cleanup. MUST stay before any early return so this hook
   // is called on every render — keeps hook order stable across loading,
   // not-found, and data-present states (Rules of Hooks).
@@ -213,8 +236,17 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
     setDecrypting(true);
     setDecryptError(null);
     try {
-      const payload = await fetchFromIPFS<EncryptedPayload>(ipfsHash);
-      const text = await decryptMessage(payload);
+      // Pure sender: their own text from this device, if it was created here.
+      if (isSender && !isRecipient) {
+        const copy = readSenderCopy(ipfsHash);
+        if (copy !== null) {
+          setDecrypted(copy);
+          setDecrypting(false);
+          return;
+        }
+      }
+      const payload = await fetchFromIPFS<unknown>(ipfsHash);
+      const text = await openPayload(payload);
       setDecrypted(text);
       // Only mark opened when the viewer is actually the recipient. A sender
       // peeking at their own message shouldn't change recipient-side state.
@@ -223,7 +255,15 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
         setPreviouslyOpened(true);
       }
     } catch (err) {
-      setDecryptError(err instanceof Error ? err.message : String(err));
+      if (err instanceof TooEarlyError) {
+        setDecryptError(
+          t("capsuleDetail.tooEarly", {
+            date: new Date(err.unlockAt * 1000).toLocaleString(),
+          }),
+        );
+      } else {
+        setDecryptError(err instanceof Error ? err.message : String(err));
+      }
     }
     setDecrypting(false);
   };
@@ -298,6 +338,25 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
           </span>
         )}
 
+        {isHidden && isSender && unpinState !== "idle" && (
+          <p className="dim" style={{ fontSize: 12, marginBottom: 12 }}>
+            {unpinState === "working" && t("capsuleDetail.unpinWorking")}
+            {unpinState === "done" && t("capsuleDetail.unpinDone")}
+            {unpinState === "failed" && (
+              <>
+                {t("capsuleDetail.unpinFailed")}{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => setUnpinState("idle")}
+                >
+                  {t("capsuleDetail.unpinRetry")}
+                </button>
+              </>
+            )}
+          </p>
+        )}
+
         {!isHidden && previouslyOpened && !decrypted && (
           <span className="badge badge-opened" style={{ marginBottom: 16 }}>
             {t("capsuleDetail.badgeOpened")}
@@ -353,12 +412,19 @@ export default function CapsuleDetailPage({ params }: { params: Params }) {
           }
 
           // Pure sender peeking at a gift to someone else.
+          if (isSender && !isRecipient && isHidden) {
+            return (
+              <p className="muted" style={{ fontSize: 13 }}>
+                {t("capsuleDetail.senderHidNote")}
+              </p>
+            );
+          }
           if (isSender && !isRecipient) {
             return (
               <>
                 <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
-                  {isHidden
-                    ? t("capsuleDetail.senderHidNote")
+                  {isUnlocked
+                    ? t("capsuleDetail.senderUnlockedNote")
                     : t("capsuleDetail.senderPeekNote")}
                 </p>
                 <button

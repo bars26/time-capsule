@@ -14,7 +14,7 @@ import "./globals.css";
 const SITE_URL = "https://timecapsule-base.vercel.app";
 const SITE_NAME = "Time Capsule";
 const SITE_DESC =
-  "Geleceğe bir mesaj kilitle. Kendine veya başkasına. Base ağında onchain, şifreli, kalıcı.";
+  "Geleceğe bir mesaj kilitle. Kendine veya başkasına. Açılış zamanına kadar kimse okuyamaz, sen bile.";
 // Farcaster Mini App / base.dev catalog spec requires raster images (PNG/JPG),
 // not SVG. sphere.svg is kept only as the in-browser favicon (browsers handle
 // SVG fine). For the manifest and social previews we use pre-rendered PNGs:
