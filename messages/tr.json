@@ -135,5 +135,12 @@
     "label": "Dil",
     "turkish": "Türkçe",
     "english": "English"
+  },
+  "notify": {
+    "pitch": "Kapsül sana geldiğinde ve açılma zamanı geldiğinde bildirim al. Bildirimler bu cüzdan adresine gelen kapsüller içindir.",
+    "enable": "🔔 Bildirimleri aç",
+    "working": "Açılıyor...",
+    "on": "🔔 Bildirimler açık: bu cüzdana gelen kapsüller için haber vereceğiz.",
+    "rejected": "İşlem iptal edildi. Bildirimler için uygulamayı eklemen ve ücretsiz bir imza atman gerekiyor."
   }
 }

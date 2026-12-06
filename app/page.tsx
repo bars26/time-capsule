@@ -40,6 +40,7 @@ import { saveSenderCopy } from "../lib/senderCopy";
 import { uploadToIPFS } from "../lib/ipfs";
 import SwapBox from "./components/SwapBox";
 import AiMessageButton from "./components/AiMessageButton";
+import NotifyButton from "./components/NotifyButton";
 
 const COVER_EMOJIS = ["💌", "📜", "🎁", "🎂", "🌹", "🎓", "⏳", "🌙", "✨", "🎉"];
 const FEE_ETH = "0.0001";
@@ -214,6 +215,13 @@ function Home() {
   useEffect(() => {
     if (!isReceiptFetched || !receipt || step !== "confirming") return;
     if (receipt.status === "success") {
+      // Tell the server so the recipient gets a "you got a capsule"
+      // notification right away (best effort; the cron catches misses).
+      fetch("/api/notify/created", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ txHash: receipt.transactionHash }),
+      }).catch(() => {});
       setStep("success");
       setStuckHint(false);
       setConfirmingSince(null);
@@ -448,6 +456,9 @@ function Home() {
             {t("home.myCapsules")}
           </Link>
         </div>
+        <div style={{ marginTop: 24, textAlign: "left" }}>
+          <NotifyButton />
+        </div>
       </main>
     );
   }
@@ -468,6 +479,8 @@ function Home() {
         <h2 style={{ fontSize: 28, margin: 0 }}>{t("home.formNewCapsule")}</h2>
         <ConnectButton showBalance={false} accountStatus="address" chainStatus="none" />
       </div>
+
+      <NotifyButton />
 
       {/* Inline quick swap — capsule fee is paid in ETH, so let users top up
           without leaving the create flow. Collapsed by default. */}

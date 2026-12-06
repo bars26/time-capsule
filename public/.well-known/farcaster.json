@@ -14,7 +14,8 @@
     "splashImageUrl": "https://timecapsule-base.vercel.app/sphere-icon.png",
     "splashBackgroundColor": "#000000",
     "description": "Geleceğe bir mesaj kilitle. Açılış zamanına kadar kimse okuyamaz, sen bile.",
-    "primaryCategory": "social"
+    "primaryCategory": "social",
+    "webhookUrl": "https://timecapsule-base.vercel.app/api/notify/webhook"
   },
   "frame": {
     "version": "1",
@@ -26,6 +27,7 @@
     "splashImageUrl": "https://timecapsule-base.vercel.app/sphere-icon.png",
     "splashBackgroundColor": "#000000",
     "description": "Geleceğe bir mesaj kilitle. Açılış zamanına kadar kimse okuyamaz, sen bile.",
-    "primaryCategory": "social"
+    "primaryCategory": "social",
+    "webhookUrl": "https://timecapsule-base.vercel.app/api/notify/webhook"
   }
 }

@@ -5,6 +5,7 @@
 
 "use client";
 
+import NotifyButton from "../components/NotifyButton";
 import { useState, useMemo, useEffect } from "react";
 import { useAccount, useReadContract, useReadContracts } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
@@ -401,6 +402,8 @@ export default function CapsulesPage() {
       </div>
 
       <h2 style={{ margin: "0 0 24px" }}>{t("capsules.pageTitle")}</h2>
+
+      <NotifyButton />
 
       <div
         style={{

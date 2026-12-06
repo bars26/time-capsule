@@ -1,0 +1,24 @@
+# Sends "your capsule is open" Mini App notifications.
+# Calls the cron route every 10 minutes (GitHub may delay scheduled runs).
+# Needs repository secret CRON_SECRET, equal to the Vercel env var CRON_SECRET.
+name: notify
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run notification cron
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://timecapsule-base.vercel.app/api/cron/notify

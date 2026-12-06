@@ -135,5 +135,12 @@
     "label": "Language",
     "turkish": "Türkçe",
     "english": "English"
+  },
+  "notify": {
+    "pitch": "Get notified when a capsule arrives for you and when it unlocks. Notifications cover capsules sent to this wallet address.",
+    "enable": "🔔 Turn on notifications",
+    "working": "Turning on...",
+    "on": "🔔 Notifications on: we'll tell you about capsules sent to this wallet.",
+    "rejected": "Cancelled. Notifications need the app added and a free signature."
   }
 }
